@@ -8,9 +8,10 @@
 # Shisho reorganizes library/ on the first scan, so the layout written here is
 # only the starting point: one directory per Book.
 #
-# Requirements: bash 4+, curl, ffmpeg with libfdk_aac and libmp3lame, ImageMagick 7 (magick),
-# calibre (ebook-convert, ebook-meta), zip, and bsdtar built with RAR support (macOS and
-# most Linux distributions).
+# Requirements: bash 4+, curl, git, ffmpeg with libfdk_aac and libmp3lame, ImageMagick 7
+# (magick), calibre (ebook-convert, ebook-meta), zip, bsdtar built with RAR support (macOS
+# and most Linux distributions), and Python 3.14.4 or later with the cairo library (Homebrew
+# cairo on macOS) for Standard Ebooks' tools.
 #
 # Every source and its license basis is recorded in CORPUS.md. Keep the two in
 # sync when adding or replacing a work.
@@ -155,16 +156,63 @@ fetch "https://creativecommons.org/wp-content/uploads/2017/04/made-with-cc.pdf" 
 place "$DL/made-with-cc/made-with-cc.pdf" "Made with Creative Commons" "Made with Creative Commons.pdf"
 
 # Standard Ebooks editions (CC0 for the edition; underlying works public domain).
-# Standard Ebooks requires ?source=download on direct downloads.
-SE="https://standardebooks.org/ebooks"
-fetch "$SE/l-frank-baum/the-wonderful-wizard-of-oz/downloads/l-frank-baum_the-wonderful-wizard-of-oz.epub?source=download" \
-  "$DL/standardebooks/l-frank-baum_the-wonderful-wizard-of-oz.epub"
-fetch "$SE/l-frank-baum/the-marvelous-land-of-oz/downloads/l-frank-baum_the-marvelous-land-of-oz.epub?source=download" \
-  "$DL/standardebooks/l-frank-baum_the-marvelous-land-of-oz.epub"
-fetch "$SE/oscar-wilde/the-importance-of-being-earnest/downloads/oscar-wilde_the-importance-of-being-earnest.epub?source=download" \
-  "$DL/standardebooks/oscar-wilde_the-importance-of-being-earnest.epub"
-fetch "$SE/charles-dickens/a-christmas-carol/downloads/charles-dickens_a-christmas-carol.epub?source=download" \
-  "$DL/standardebooks/charles-dickens_a-christmas-carol.epub"
+# standardebooks.org answers scripted downloads with a human check, so each
+# edition is built from its source repository at a pinned commit with Standard
+# Ebooks' own tools, the way the site builds its downloads.
+#
+# The tools are installed into .downloads/ on first use. SE_PYTHON picks the
+# Python, 3.14.4 or later (3.15 fails on the AZW3 build). The Kindle build
+# runs calibre's ebook-convert.
+SE_TOOLS_VERSION=4.1.2
+SE_PYTHON=${SE_PYTHON:-$(command -v python3.14 || echo python3)}
+SE_VENV="$DL/standardebooks/tools"
+# EBOOK_CONVERT defaults to ebook-convert on PATH, then the macOS calibre.app
+# binary, which calibre does not put on PATH.
+EBOOK_CONVERT=${EBOOK_CONVERT:-$(command -v ebook-convert || echo /Applications/calibre.app/Contents/MacOS/ebook-convert)}
+
+# se <arguments>: run Standard Ebooks' se command.
+se() {
+  if [ ! -x "$SE_VENV/bin/se" ]; then
+    log "install  standardebooks $SE_TOOLS_VERSION with $SE_PYTHON"
+    "$SE_PYTHON" -m venv "$SE_VENV"
+    "$SE_VENV/bin/pip" install --quiet --disable-pip-version-check "standardebooks==$SE_TOOLS_VERSION"
+  fi
+  # On macOS the SVG renderer finds Homebrew's cairo only through the
+  # fallback library path.
+  DYLD_FALLBACK_LIBRARY_PATH=${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib:/usr/local/lib} \
+    PATH="$(dirname "$EBOOK_CONVERT"):$PATH" "$SE_VENV/bin/se" "$@"
+}
+
+# se_build <repository> <commit> <epub|azw3>: build a Standard Ebooks edition
+# into the cache as $DL/standardebooks/<repository>.<epub|azw3>. The EPUB is
+# the one the site offers as "compatible". The source is a git checkout, not
+# an archive, because se stamps the edition with the commit it finds there
+# (its modified date, version, and colophon), and outside a checkout it would
+# find this repository's.
+se_build() {
+  local repo=$1 sha=$2 ext=$3
+  local out="$DL/standardebooks/$repo.$ext" src="$DL/standardebooks/src/$repo"
+  if [ -s "$out" ]; then
+    log "cached   $out"
+    return
+  fi
+  log "fetch    standardebooks/$repo at $sha"
+  rm -rf "$src" "$src.build"
+  git init -q "$src"
+  git -C "$src" fetch -q --depth 1 "https://github.com/standardebooks/$repo.git" "$sha"
+  git -C "$src" -c advice.detachedHead=false checkout -q FETCH_HEAD
+  local flags=()
+  [ "$ext" = azw3 ] && flags=(--kindle)
+  log "build    $repo.$ext"
+  se build ${flags[@]+"${flags[@]}"} --output-dir "$src.build" "$src"
+  mv "$src.build/$repo.$ext" "$out"
+  rm -rf "$src" "$src.build"
+}
+
+se_build l-frank-baum_the-wonderful-wizard-of-oz d302aeba0373fcef5224c12e36728c477f22fbb8 epub
+se_build l-frank-baum_the-marvelous-land-of-oz 838b206502e9d535871f3475001ca83ec54d2329 epub
+se_build oscar-wilde_the-importance-of-being-earnest 4be5d9a1ff2fb28166a2e48fa06e06f855f91cd2 epub
+se_build charles-dickens_a-christmas-carol c869b75c7c9c89bb5dcc26cfea1f819dd57709f2 epub
 place "$DL/standardebooks/l-frank-baum_the-wonderful-wizard-of-oz.epub" "The Wonderful Wizard of Oz" "The Wonderful Wizard of Oz.epub"
 place "$DL/standardebooks/l-frank-baum_the-marvelous-land-of-oz.epub" "The Marvelous Land of Oz" "The Marvelous Land of Oz.epub"
 place "$DL/standardebooks/oscar-wilde_the-importance-of-being-earnest.epub" "The Importance of Being Earnest" "The Importance of Being Earnest.epub"
@@ -174,19 +222,14 @@ place "$DL/standardebooks/charles-dickens_a-christmas-carol.epub" "A Christmas C
 # AZW3 and MOBI from Standard Ebooks editions
 # ---------------------------------------------------------------------------
 
-# Alice's Adventures in Wonderland, illustrated by John Tenniel. Standard
-# Ebooks publishes an AZW3 of its edition, used unmodified.
-fetch "$SE/lewis-carroll/alices-adventures-in-wonderland/john-tenniel/downloads/lewis-carroll_alices-adventures-in-wonderland_john-tenniel.azw3?source=download" \
-  "$DL/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel.azw3"
+# Alice's Adventures in Wonderland, illustrated by John Tenniel, as the
+# AZW3 Standard Ebooks builds of its edition, used unmodified.
+se_build lewis-carroll_alices-adventures-in-wonderland_john-tenniel 22e95777836f210049106f953983af7fc13cf40a azw3
 place "$DL/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel.azw3" "Alice's Adventures in Wonderland" "Alice's Adventures in Wonderland.azw3"
 
 # Frankenstein. Standard Ebooks publishes no MOBI, so its EPUB is
 # converted to a plain Mobipocket (MOBI6) file, the format every Kindle reads.
-# EBOOK_CONVERT defaults to ebook-convert on PATH, then the macOS calibre.app
-# binary, which calibre does not put on PATH.
-EBOOK_CONVERT=${EBOOK_CONVERT:-$(command -v ebook-convert || echo /Applications/calibre.app/Contents/MacOS/ebook-convert)}
-fetch "$SE/mary-shelley/frankenstein/downloads/mary-shelley_frankenstein.epub?source=download" \
-  "$DL/standardebooks/mary-shelley_frankenstein.epub"
+se_build mary-shelley_frankenstein ada1de28360d7392f761c68af9fea2bc9bb4f3a5 epub
 FRANKENSTEIN_OUT="$LIB/Frankenstein/Frankenstein.mobi"
 if [ -e "$FRANKENSTEIN_OUT" ]; then
   log "exists   $FRANKENSTEIN_OUT"

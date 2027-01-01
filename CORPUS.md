@@ -37,7 +37,7 @@ Names and marks of the projects credited below are used only to identify the wor
 ### The Wonderful Wizard of Oz (Oz, 1)
 
 - Files: EPUB, M4B
-- EPUB source: Standard Ebooks, <https://standardebooks.org/ebooks/l-frank-baum/the-wonderful-wizard-of-oz>
+- EPUB source: Standard Ebooks, <https://standardebooks.org/ebooks/l-frank-baum/the-wonderful-wizard-of-oz>, built with Standard Ebooks' `se build` from commit `d302aeb` of <https://github.com/standardebooks/l-frank-baum_the-wonderful-wizard-of-oz>
 - M4B source: LibriVox, 2007 solo recording read by J. Hall, <https://librivox.org/the-wonderful-wizard-of-oz-by-l-frank-baum/> (file `WonderfulWizardOfOz-48kb_librivox.m4b` from <https://archive.org/details/wizard_of_oz>)
 - Basis: L. Frank Baum died in 1919 and illustrator W. W. Denslow in 1915, so the 1900 work is in the public domain. Standard Ebooks dedicates its edition to the public domain under CC0. LibriVox dedicates its recordings to the public domain.
 - Credit: Text from the Standard Ebooks edition (CC0). Audiobook from LibriVox, read by J. Hall, public domain.
@@ -46,7 +46,7 @@ Names and marks of the projects credited below are used only to identify the wor
 ### The Marvelous Land of Oz (Oz, 2)
 
 - Files: EPUB
-- Source: Standard Ebooks, <https://standardebooks.org/ebooks/l-frank-baum/the-marvelous-land-of-oz>
+- Source: Standard Ebooks, <https://standardebooks.org/ebooks/l-frank-baum/the-marvelous-land-of-oz>, built with Standard Ebooks' `se build` from commit `838b206` of <https://github.com/standardebooks/l-frank-baum_the-marvelous-land-of-oz>
 - Basis: L. Frank Baum died in 1919 and illustrator John R. Neill in 1943. Standard Ebooks dedicates its edition to the public domain under CC0.
 - Credit: Text from the Standard Ebooks edition (CC0).
 - Modifications: none. File renamed.
@@ -54,7 +54,7 @@ Names and marks of the projects credited below are used only to identify the wor
 ### The Importance of Being Earnest
 
 - Files: EPUB, M4B
-- EPUB source: Standard Ebooks, <https://standardebooks.org/ebooks/oscar-wilde/the-importance-of-being-earnest>
+- EPUB source: Standard Ebooks, <https://standardebooks.org/ebooks/oscar-wilde/the-importance-of-being-earnest>, built with Standard Ebooks' `se build` from commit `4be5d9a` of <https://github.com/standardebooks/oscar-wilde_the-importance-of-being-earnest>
 - M4B source: LibriVox, 2008 dramatic reading (version 2), <https://librivox.org/the-importance-of-being-earnest-version-2-by-oscar-wilde/> (file `ImportanceOfBeingEarnestV2_librivox.m4b` from <https://archive.org/details/earnest_0805_librivox>)
 - Basis: Oscar Wilde died in 1900. Standard Ebooks dedicates its edition to the public domain under CC0. LibriVox dedicates its recordings to the public domain.
 - Credit: Text from the Standard Ebooks edition (CC0). Audiobook from LibriVox, read by Hans-Stefan Ducharme, Simon Ferland, Toby Paradis, Sarah A. Farnham, Nyssa Gatcombe, Rebecca Bailey, and Eileen Nadeau, public domain.
@@ -63,7 +63,7 @@ Names and marks of the projects credited below are used only to identify the wor
 ### A Christmas Carol
 
 - Files: EPUB, M4B
-- EPUB source: Standard Ebooks, <https://standardebooks.org/ebooks/charles-dickens/a-christmas-carol>
+- EPUB source: Standard Ebooks, <https://standardebooks.org/ebooks/charles-dickens/a-christmas-carol>, built with Standard Ebooks' `se build` from commit `c869b75` of <https://github.com/standardebooks/charles-dickens_a-christmas-carol>
 - M4B source: LibriVox, 2010 solo recording (version 3) read by Jeff Robinson, <https://librivox.org/a-christmas-carol-by-charles-dickens-3/> (file `ChristmasCarolV3_librivox.m4b` from <https://archive.org/details/christmascarol_1012_librivox>)
 - Basis: Charles Dickens died in 1870. Standard Ebooks dedicates its edition to the public domain under CC0. LibriVox dedicates its recordings to the public domain.
 - Credit: Text from the Standard Ebooks edition (CC0). Audiobook from LibriVox, read by Jeff Robinson, public domain.
@@ -72,7 +72,7 @@ Names and marks of the projects credited below are used only to identify the wor
 ### Alice's Adventures in Wonderland
 
 - Files: AZW3, M4B
-- AZW3 source: Standard Ebooks, edition illustrated by John Tenniel, <https://standardebooks.org/ebooks/lewis-carroll/alices-adventures-in-wonderland/john-tenniel>
+- AZW3 source: Standard Ebooks, edition illustrated by John Tenniel, <https://standardebooks.org/ebooks/lewis-carroll/alices-adventures-in-wonderland/john-tenniel>, built with Standard Ebooks' `se build` from commit `22e9577` of <https://github.com/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel>
 - M4B source: LibriVox, 2010 solo recording (version 5) read by Eric Leach, <https://librivox.org/alices-adventures-in-wonderland-by-lewis-carroll-5/> (file `AlicesAdventuresInWonderlandV5_librivox.m4b` from <https://archive.org/details/alices_adventures_1005_librivox>)
 - Basis: Lewis Carroll died in 1898 and illustrator John Tenniel in 1914. Standard Ebooks dedicates its edition to the public domain under CC0. LibriVox dedicates its recordings to the public domain.
 - Credit: Text and illustrations from the Standard Ebooks edition (CC0). Audiobook from LibriVox, read by Eric Leach, public domain.
@@ -81,10 +81,10 @@ Names and marks of the projects credited below are used only to identify the wor
 ### Frankenstein
 
 - Files: MOBI
-- Source: Standard Ebooks, <https://standardebooks.org/ebooks/mary-shelley/frankenstein>
+- Source: Standard Ebooks, <https://standardebooks.org/ebooks/mary-shelley/frankenstein>, built with Standard Ebooks' `se build` from commit `ada1de2` of <https://github.com/standardebooks/mary-shelley_frankenstein>
 - Basis: Mary Shelley died in 1851. Standard Ebooks dedicates its edition to the public domain under CC0.
 - Credit: Text from the Standard Ebooks edition (CC0).
-- Modifications: Standard Ebooks publishes no MOBI, so its EPUB was converted to a Mobipocket (MOBI6) file with Calibre's `ebook-convert`.
+- Modifications: Standard Ebooks publishes no MOBI, so its compatible EPUB was converted to a Mobipocket (MOBI6) file with Calibre's `ebook-convert`.
 
 ### The Velveteen Rabbit
 
