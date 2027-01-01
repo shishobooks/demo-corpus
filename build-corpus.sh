@@ -10,8 +10,8 @@
 #
 # Requirements: bash 4+, curl, git, ffmpeg with libfdk_aac and libmp3lame, ImageMagick 7
 # (magick), calibre (ebook-convert, ebook-meta), zip, bsdtar built with RAR support (macOS
-# and most Linux distributions), and Python 3.14.4 or later with the cairo library (Homebrew
-# cairo on macOS) for Standard Ebooks' tools.
+# and most Linux distributions), and for Standard Ebooks' tools a Python 3.14 from 3.14.4 on
+# (3.15 fails on the Kindle build) and the cairo library (Homebrew cairo on macOS).
 #
 # Every source and its license basis is recorded in CORPUS.md. Keep the two in
 # sync when adding or replacing a work.
@@ -160,53 +160,75 @@ place "$DL/made-with-cc/made-with-cc.pdf" "Made with Creative Commons" "Made wit
 # edition is built from its source repository at a pinned commit with Standard
 # Ebooks' own tools, the way the site builds its downloads.
 #
-# The tools are installed into .downloads/ on first use. SE_PYTHON picks the
-# Python, 3.14.4 or later (3.15 fails on the AZW3 build). The Kindle build
-# runs calibre's ebook-convert.
+# The tools are installed into .downloads/ on first use, at the versions in
+# se-constraints.txt. SE_PYTHON picks the Python (see Requirements above).
 SE_TOOLS_VERSION=4.1.2
+SE_TOOLS_ID="standardebooks==$SE_TOOLS_VERSION constraints $(cksum < se-constraints.txt)"
 SE_PYTHON=${SE_PYTHON:-$(command -v python3.14 || echo python3)}
 SE_VENV="$DL/standardebooks/tools"
 # EBOOK_CONVERT defaults to ebook-convert on PATH, then the macOS calibre.app
 # binary, which calibre does not put on PATH.
 EBOOK_CONVERT=${EBOOK_CONVERT:-$(command -v ebook-convert || echo /Applications/calibre.app/Contents/MacOS/ebook-convert)}
 
-# se <arguments>: run Standard Ebooks' se command.
+# se_python_ok <python>: whether a Python can run the builds.
+se_python_ok() {
+  "$1" -c 'import sys; sys.exit(not (3, 14, 4) <= sys.version_info[:3] < (3, 15))' 2>/dev/null
+}
+
+# se <arguments>: run Standard Ebooks' se command. The install is redone when
+# its Python no longer qualifies or the versions it was made with change.
 se() {
-  if [ ! -x "$SE_VENV/bin/se" ]; then
+  if ! se_python_ok "$SE_VENV/bin/python" || [ "$(cat "$SE_VENV/.installed" 2>/dev/null)" != "$SE_TOOLS_ID" ]; then
+    if ! se_python_ok "$SE_PYTHON"; then
+      log "error    $SE_PYTHON is not Python 3.14.4 or a later 3.14; set SE_PYTHON to one"
+      return 1
+    fi
     log "install  standardebooks $SE_TOOLS_VERSION with $SE_PYTHON"
-    "$SE_PYTHON" -m venv "$SE_VENV"
-    "$SE_VENV/bin/pip" install --quiet --disable-pip-version-check "standardebooks==$SE_TOOLS_VERSION"
+    "$SE_PYTHON" -m venv --clear "$SE_VENV"
+    "$SE_VENV/bin/pip" install --quiet --disable-pip-version-check \
+      -c se-constraints.txt "standardebooks==$SE_TOOLS_VERSION"
+    echo "$SE_TOOLS_ID" > "$SE_VENV/.installed"
   fi
   # On macOS the SVG renderer finds Homebrew's cairo only through the
-  # fallback library path.
-  DYLD_FALLBACK_LIBRARY_PATH=${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib:/usr/local/lib} \
-    PATH="$(dirname "$EBOOK_CONVERT"):$PATH" "$SE_VENV/bin/se" "$@"
+  # fallback library path. The Kindle build runs ebook-convert from PATH.
+  local path=$PATH
+  command -v ebook-convert >/dev/null || path="$(dirname "$EBOOK_CONVERT"):$PATH"
+  DYLD_FALLBACK_LIBRARY_PATH="/opt/homebrew/lib:/usr/local/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}" \
+    PATH="$path" "$SE_VENV/bin/se" "$@"
 }
 
 # se_build <repository> <commit> <epub|azw3>: build a Standard Ebooks edition
 # into the cache as $DL/standardebooks/<repository>.<epub|azw3>. The EPUB is
-# the one the site offers as "compatible". The source is a git checkout, not
-# an archive, because se stamps the edition with the commit it finds there
-# (its modified date, version, and colophon), and outside a checkout it would
-# find this repository's.
+# the one the site offers as "compatible". A cached build is reused only if
+# its .source file names the same commit and tools, so a new pin rebuilds it.
+# The source is a git checkout, not an archive, because se stamps the edition
+# with the commit it finds there (its modified date, version, and colophon),
+# and outside a checkout it would find this repository's.
 se_build() {
   local repo=$1 sha=$2 ext=$3
   local out="$DL/standardebooks/$repo.$ext" src="$DL/standardebooks/src/$repo"
-  if [ -s "$out" ]; then
+  local stamp="$sha $SE_TOOLS_ID"
+  if [ -s "$out" ] && [ "$(cat "$out.source" 2>/dev/null)" = "$stamp" ]; then
     log "cached   $out"
     return
   fi
   log "fetch    standardebooks/$repo at $sha"
   rm -rf "$src" "$src.build"
-  git init -q "$src"
-  git -C "$src" fetch -q --depth 1 "https://github.com/standardebooks/$repo.git" "$sha"
-  git -C "$src" -c advice.detachedHead=false checkout -q FETCH_HEAD
-  local flags=()
-  [ "$ext" = azw3 ] && flags=(--kindle)
-  log "build    $repo.$ext"
-  se build ${flags[@]+"${flags[@]}"} --output-dir "$src.build" "$src"
+  local kindle=
+  [ "$ext" = azw3 ] && kindle=--kindle
+  (
+    # Variables such as GIT_DIR, exported when this runs from a git hook or
+    # `git rebase -x`, would point git and se at this repository instead.
+    unset $(git rev-parse --local-env-vars)
+    git init -q --template= "$src"
+    git -C "$src" fetch -q --depth 1 "https://github.com/standardebooks/$repo.git" "$sha"
+    git -C "$src" -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout -q FETCH_HEAD
+    se build ${kindle:+"$kindle"} --output-dir "$src.build" "$src"
+  )
   mv "$src.build/$repo.$ext" "$out"
+  echo "$stamp" > "$out.source"
   rm -rf "$src" "$src.build"
+  log "built    $out"
 }
 
 se_build l-frank-baum_the-wonderful-wizard-of-oz d302aeba0373fcef5224c12e36728c477f22fbb8 epub
@@ -222,8 +244,8 @@ place "$DL/standardebooks/charles-dickens_a-christmas-carol.epub" "A Christmas C
 # AZW3 and MOBI from Standard Ebooks editions
 # ---------------------------------------------------------------------------
 
-# Alice's Adventures in Wonderland, illustrated by John Tenniel, as the
-# AZW3 Standard Ebooks builds of its edition, used unmodified.
+# Alice's Adventures in Wonderland, illustrated by John Tenniel: Standard
+# Ebooks' own Kindle build of its edition, used unmodified.
 se_build lewis-carroll_alices-adventures-in-wonderland_john-tenniel 22e95777836f210049106f953983af7fc13cf40a azw3
 place "$DL/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel.azw3" "Alice's Adventures in Wonderland" "Alice's Adventures in Wonderland.azw3"
 

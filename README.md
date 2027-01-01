@@ -6,6 +6,7 @@ The media, covers, sidecars, and prepared database served by the Shisho Public D
 - `config/shisho.db`: the prepared database. `config/cache/` is gitignored.
 - `CORPUS.md`: per-work source, license basis, credit, and modifications. Read it before adding anything.
 - `build-corpus.sh`: reproduces the downloads and conversions.
+- `se-constraints.txt`: the versions of Standard Ebooks' tools that `build-corpus.sh` builds their editions with.
 - `reading-history/`: writes the `demo` account's sample reading history into the prepared database (`cd reading-history && go run .`).
 - `docker-compose.yml`: the authoring instance, a pinned Shisho release without Demo Mode.
 
