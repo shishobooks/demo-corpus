@@ -7,5 +7,55 @@
       "sort_order": 1
     }
   ],
-  "name": "Alice’s Adventures in Wonderland"
+  "name": "Alice’s Adventures in Wonderland",
+  "chapters": [
+    {
+      "title": "Poem \u0026 Down the Rabbit-hole",
+      "start_timestamp_ms": 0
+    },
+    {
+      "title": "The Pool of Tears",
+      "start_timestamp_ms": 728005
+    },
+    {
+      "title": "A Caucus-race and a Long Tale",
+      "start_timestamp_ms": 1334018
+    },
+    {
+      "title": "The Rabbit sends in a Little Bill",
+      "start_timestamp_ms": 1928012
+    },
+    {
+      "title": "Advice from a Caterpillar",
+      "start_timestamp_ms": 2772007
+    },
+    {
+      "title": "Pig and Pepper",
+      "start_timestamp_ms": 3544021
+    },
+    {
+      "title": "A Mad Tea-party",
+      "start_timestamp_ms": 4408022
+    },
+    {
+      "title": "The Queen's Croquet-ground",
+      "start_timestamp_ms": 5245019
+    },
+    {
+      "title": "The Mock Turtle's Story",
+      "start_timestamp_ms": 6072016
+    },
+    {
+      "title": "The Lobster Quadrille",
+      "start_timestamp_ms": 6911019
+    },
+    {
+      "title": "Who Stole the Tarts?",
+      "start_timestamp_ms": 7723006
+    },
+    {
+      "title": "Alice's Evidence",
+      "start_timestamp_ms": 8360002
+    }
+  ]
 }

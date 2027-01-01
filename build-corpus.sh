@@ -8,7 +8,7 @@
 # Shisho reorganizes library/ on the first scan, so the layout written here is
 # only the starting point: one directory per Book.
 #
-# Requirements: bash 4+, curl, ffmpeg with libfdk_aac, ImageMagick 7 (magick),
+# Requirements: bash 4+, curl, ffmpeg with libfdk_aac and libmp3lame, ImageMagick 7 (magick),
 # calibre (ebook-convert, ebook-meta), zip, and bsdtar built with RAR support (macOS and
 # most Linux distributions).
 #
@@ -28,8 +28,15 @@ PAGE_QUALITY=80
 # Old newsprint scans compress well; a lower quality keeps each issue small.
 SCAN_QUALITY=70
 
-# Audio re-encode settings for the long audiobook (HE-AAC, mono).
+# Audio re-encode settings for the M4B audiobooks (HE-AAC, mono).
 AUDIO_BITRATE=24k
+# MP3 re-encode settings for the multi-Track audiobook (mono).
+MP3_BITRATE=32k
+MP3_SAMPLE_RATE=22050
+# How much of the silence at the end of each MP3 Track is kept. LibriVox
+# ends every section with several seconds of it, which would play as a
+# pause at each Track boundary.
+MP3_TAIL_SILENCE=1
 
 mkdir -p "$DL" "$LIB"
 
@@ -45,6 +52,13 @@ fetch() {
   log "download $url"
   mkdir -p "$(dirname "$dest")"
   curl -fL --retry 3 --retry-delay 5 -A "$UA" -o "$dest.part" "$url"
+  # A site that answers a download with a web page (a sign-in or a human
+  # check) would otherwise be cached as the file and break every later run.
+  if LC_ALL=C grep -qia '<html' < <(head -c 512 "$dest.part"); then
+    rm -f "$dest.part"
+    log "error    $url returned a web page instead of the file"
+    return 1
+  fi
   mv "$dest.part" "$dest"
 }
 
@@ -217,8 +231,10 @@ fi
 # its Book. Re-encoded from 64 kbps AAC to 24 kbps HE-AAC mono like Oz. The
 # original tags are dropped (a stray genre or description would land on the
 # curated Book) for the title, author, and readers, which Shisho reads as
-# narrators from the composer tag. The recordings have no art, so each gets
-# its Book's Standard Ebooks cover, taken from the ebook and downscaled.
+# narrators from the composer tag. The chapters keep their titles, without
+# the "01 - " numbering some recordings put in front. The recordings have no
+# art, so each gets its Book's Standard Ebooks cover, taken from the ebook and
+# downscaled.
 EBOOK_META=${EBOOK_META:-$(command -v ebook-meta || echo /Applications/calibre.app/Contents/MacOS/ebook-meta)}
 
 # encode_librivox <archive.org item/file> <dir> <title> <author> <readers> <ebook with the cover>
@@ -233,8 +249,14 @@ encode_librivox() {
   mkdir -p "$dir"
   "$EBOOK_META" "$ebook" --get-cover="$art.full.jpg" >/dev/null
   magick "$art.full.jpg" -resize '800x800>' -quality 80 "$art"
-  ffmpeg -nostdin -hide_banner -loglevel error -y -i "$src" -i "$art" \
-    -map 0:a:0 -map 1:v:0 -map_metadata -1 -map_chapters 0 \
+  # Chapters come from an ffmetadata copy of the source with its global tags
+  # left out. Dropping the source's metadata with -map_metadata -1 would drop
+  # the chapter titles with it.
+  local chapters="$DL/librivox/${item%%/*}.chapters.txt"
+  ffmpeg -nostdin -hide_banner -loglevel error -y -i "$src" -f ffmetadata "$chapters.full"
+  { echo ';FFMETADATA1'; sed -n '/^\[CHAPTER\]/,$p' "$chapters.full" | sed -E 's/^title=[0-9]+ - /title=/'; } > "$chapters"
+  ffmpeg -nostdin -hide_banner -loglevel error -y -i "$src" -i "$art" -i "$chapters" \
+    -map 0:a:0 -map 1:v:0 -map_metadata 2 -map_chapters 2 \
     -metadata title="$title" -metadata album="$title" -metadata artist="$author" \
     -metadata album_artist="$author" -metadata composer="$readers" \
     -c:a libfdk_aac -profile:a aac_he -ac 1 -b:a "$AUDIO_BITRATE" \
@@ -253,10 +275,62 @@ encode_librivox earnest_0805_librivox/ImportanceOfBeingEarnestV2_librivox.m4b \
 encode_librivox christmascarol_1012_librivox/ChristmasCarolV3_librivox.m4b \
   "A Christmas Carol" "A Christmas Carol" "Charles Dickens" "Jeff Robinson" \
   "$DL/standardebooks/charles-dickens_a-christmas-carol.epub"
-# Read by Eric Leach (2 h 31 min).
+# Read by Eric Leach (2 h 31 min). The title keeps the curly apostrophe of the
+# Standard Ebooks title, which the Book uses, so the File name matches it. The
+# directory is the AZW3's, so both land in one Book.
 encode_librivox alices_adventures_1005_librivox/AlicesAdventuresInWonderlandV5_librivox.m4b \
-  "Alice's Adventures in Wonderland" "Alice's Adventures in Wonderland" "Lewis Carroll" "Eric Leach" \
+  "Alice's Adventures in Wonderland" "Alice’s Adventures in Wonderland" "Lewis Carroll" "Eric Leach" \
   "$DL/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel.azw3"
+
+# ---------------------------------------------------------------------------
+# Multi-Track MP3 audiobook from LibriVox
+# ---------------------------------------------------------------------------
+
+# The Happy Prince and Other Tales (version 3), read by Phil Chenevert
+# (1 h 51 min), published by LibriVox as one MP3 per story. Shisho scans the
+# five into one MP3 File of five Tracks, with one chapter per Track named by
+# its title tag. Each is re-encoded from 128 kbps to 32 kbps mono MP3 to keep
+# the corpus small, with the silence at its end cut down to MP3_TAIL_SILENCE
+# seconds so the story that follows comes in without a long pause. The
+# original tags are replaced (their titles carry the
+# section number) with the story title, the book title, the author, the
+# reader as composer (Shisho's MP3 narrator tag), and the track number, and
+# LibriVox's cover art is embedded in each.
+HP_ITEM="https://archive.org/download/thehappyprinceandothertales_1411_librivox"
+HP_DL="$DL/librivox/happyprince"
+HP_BOOK="The Happy Prince and Other Tales"
+HP_STORIES=("The Happy Prince" "The Nightingale and the Rose" "The Selfish Giant" "The Devoted Friend" "The Remarkable Rocket")
+HP_OUT="$LIB/$HP_BOOK"
+if [ -e "$HP_OUT" ]; then
+  log "exists   $HP_OUT"
+else
+  fetch "$HP_ITEM/happy_prince_and_other_tales_1411.jpg" "$HP_DL/happy_prince_and_other_tales_1411.jpg"
+  # Tracks are encoded into a staging directory and moved into library/ in
+  # one step, so a running instance's library monitor imports all five at once.
+  # The move is one rename only while .downloads/ and LIB share a filesystem.
+  HP_STAGING="$DL/librivox/happyprince-staging"
+  rm -rf "$HP_STAGING"
+  mkdir -p "$HP_STAGING"
+  for i in "${!HP_STORIES[@]}"; do
+    n=$(printf '%02d' $((i + 1)))
+    story=${HP_STORIES[$i]}
+    fetch "$HP_ITEM/thehappyprinceandothertales_${n}_wilde_128kb.mp3" "$HP_DL/thehappyprinceandothertales_${n}_wilde_128kb.mp3"
+    ffmpeg -nostdin -hide_banner -loglevel error -y \
+      -i "$HP_DL/thehappyprinceandothertales_${n}_wilde_128kb.mp3" -i "$HP_DL/happy_prince_and_other_tales_1411.jpg" \
+      -map 0:a:0 -map 1:v:0 -map_metadata -1 \
+      -af "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=$MP3_TAIL_SILENCE,areverse" \
+      -metadata title="$story" -metadata album="$HP_BOOK" -metadata artist="Oscar Wilde" \
+      -metadata album_artist="Oscar Wilde" -metadata composer="Phil Chenevert" \
+      -metadata track="$((i + 1))/${#HP_STORIES[@]}" \
+      -c:a libmp3lame -ac 1 -ar "$MP3_SAMPLE_RATE" -b:a "$MP3_BITRATE" \
+      -c:v copy -disposition:v attached_pic -metadata:s:v comment="Cover (front)" \
+      -id3v2_version 3 -f mp3 "$HP_STAGING/$n - $story.mp3"
+    log "encoded  $HP_STAGING/$n - $story.mp3"
+  done
+  mkdir -p "$LIB"
+  mv "$HP_STAGING" "$HP_OUT"
+  log "placed   $HP_OUT"
+fi
 
 # ---------------------------------------------------------------------------
 # Pepper&Carrot by David Revoy (CC BY 4.0): English page images packed into CBZ

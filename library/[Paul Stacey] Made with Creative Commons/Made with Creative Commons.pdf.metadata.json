@@ -4,5 +4,6 @@
   "release_date": "2017-04-01",
   "name": "Made with Creative Commons",
   "cover_page": 0,
-  "language": "en-US"
+  "language": "en-US",
+  "reading_direction": "ltr"
 }
