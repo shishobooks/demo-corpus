@@ -37,5 +37,19 @@
       "sort_order": 7
     }
   ],
-  "name": "The Importance of Being Earnest"
+  "name": "The Importance of Being Earnest",
+  "chapters": [
+    {
+      "title": "Act One",
+      "start_timestamp_ms": 0
+    },
+    {
+      "title": "Act Two",
+      "start_timestamp_ms": 2269001
+    },
+    {
+      "title": "Act Three",
+      "start_timestamp_ms": 4948005
+    }
+  ]
 }

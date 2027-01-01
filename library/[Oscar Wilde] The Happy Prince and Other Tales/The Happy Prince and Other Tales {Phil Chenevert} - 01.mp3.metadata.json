@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "narrators": [
+    {
+      "name": "Phil Chenevert",
+      "sort_name": "Chenevert, Phil",
+      "sort_order": 1
+    }
+  ],
+  "publisher": "LibriVox",
+  "release_date": "2014-11-07",
+  "name": "The Happy Prince and Other Tales",
+  "chapters": [
+    {
+      "title": "The Happy Prince",
+      "start_timestamp_ms": 0
+    },
+    {
+      "title": "The Nightingale and the Rose",
+      "start_timestamp_ms": 1436452
+    },
+    {
+      "title": "The Selfish Giant",
+      "start_timestamp_ms": 2388434
+    },
+    {
+      "title": "The Devoted Friend",
+      "start_timestamp_ms": 3064893
+    },
+    {
+      "title": "The Remarkable Rocket",
+      "start_timestamp_ms": 4712689
+    }
+  ],
+  "language": "en"
+}

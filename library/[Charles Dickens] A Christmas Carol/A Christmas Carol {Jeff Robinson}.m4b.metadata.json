@@ -7,5 +7,27 @@
       "sort_order": 1
     }
   ],
-  "name": "A Christmas Carol"
+  "name": "A Christmas Carol",
+  "chapters": [
+    {
+      "title": "Stave 01",
+      "start_timestamp_ms": 0
+    },
+    {
+      "title": "Stave 02",
+      "start_timestamp_ms": 2215010
+    },
+    {
+      "title": "Stave 03",
+      "start_timestamp_ms": 4239011
+    },
+    {
+      "title": "Stave 04",
+      "start_timestamp_ms": 6996022
+    },
+    {
+      "title": "Stave 05",
+      "start_timestamp_ms": 8758022
+    }
+  ]
 }

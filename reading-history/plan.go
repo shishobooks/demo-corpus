@@ -44,7 +44,9 @@ const (
 )
 
 // Open Advice is left unread on purpose, so the library shows a Book with
-// no Reading Status.
+// no Reading Status. So is The Happy Prince and Other Tales, so the shared
+// demo account opens it at the start, where a visitor can try listening
+// across its Tracks.
 var plan = []read{
 	// Over a year ago: a read logged by hand, then the first ones tracked in
 	// Shisho.
@@ -87,4 +89,5 @@ var added = map[string]int{
 	"Alice’s Adventures in Wonderland": 190,
 	"The Unity Tree":                   120,
 	"There are no Shortcuts":           120,
+	"The Happy Prince and Other Tales": 30,
 }
