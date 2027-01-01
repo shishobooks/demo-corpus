@@ -178,7 +178,8 @@ se_python_ok() {
 # se <arguments>: run Standard Ebooks' se command. The install is redone when
 # its Python no longer qualifies or the versions it was made with change.
 se() {
-  if ! se_python_ok "$SE_VENV/bin/python" || [ "$(cat "$SE_VENV/.installed" 2>/dev/null)" != "$SE_TOOLS_ID" ]; then
+  if [ ! -x "$SE_VENV/bin/se" ] || ! se_python_ok "$SE_VENV/bin/python" ||
+    [ "$(cat "$SE_VENV/.installed" 2>/dev/null)" != "$SE_TOOLS_ID" ]; then
     if ! se_python_ok "$SE_PYTHON"; then
       log "error    $SE_PYTHON is not Python 3.14.4 or a later 3.14; set SE_PYTHON to one"
       return 1
@@ -190,9 +191,10 @@ se() {
     echo "$SE_TOOLS_ID" > "$SE_VENV/.installed"
   fi
   # On macOS the SVG renderer finds Homebrew's cairo only through the
-  # fallback library path. The Kindle build runs ebook-convert from PATH.
+  # fallback library path. The Kindle build runs ebook-convert from PATH, so
+  # EBOOK_CONVERT's directory goes first unless PATH already finds that one.
   local path=$PATH
-  command -v ebook-convert >/dev/null || path="$(dirname "$EBOOK_CONVERT"):$PATH"
+  [ "$(command -v ebook-convert)" = "$(command -v "$EBOOK_CONVERT")" ] || path="$(dirname "$EBOOK_CONVERT"):$PATH"
   DYLD_FALLBACK_LIBRARY_PATH="/opt/homebrew/lib:/usr/local/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}" \
     PATH="$path" "$SE_VENV/bin/se" "$@"
 }
@@ -218,13 +220,20 @@ se_build() {
   [ "$ext" = azw3 ] && kindle=--kindle
   (
     # Variables such as GIT_DIR, exported when this runs from a git hook or
-    # `git rebase -x`, would point git and se at this repository instead.
-    unset $(git rev-parse --local-env-vars)
+    # `git rebase -x`, would point git and se at this repository instead. The
+    # user's and system git config are skipped too, so no hook they define
+    # runs on the checkout.
+    local vars
+    vars=$(git rev-parse --local-env-vars)
+    unset $vars
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
     git init -q --template= "$src"
     git -C "$src" fetch -q --depth 1 "https://github.com/standardebooks/$repo.git" "$sha"
-    git -C "$src" -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout -q FETCH_HEAD
+    git -C "$src" -c advice.detachedHead=false checkout -q FETCH_HEAD
     se build ${kindle:+"$kindle"} --output-dir "$src.build" "$src"
   )
+  # The old stamp goes first, so an interruption cannot leave it on the new build.
+  rm -f "$out.source"
   mv "$src.build/$repo.$ext" "$out"
   echo "$stamp" > "$out.source"
   rm -rf "$src" "$src.build"
