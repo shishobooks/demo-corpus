@@ -3,7 +3,7 @@
 # build-corpus.sh: download and convert the Demo Corpus media into library/.
 #
 # Run it on an empty library/ to rebuild from scratch, then author the database
-# with Shisho itself (see demo/README.md in shishobooks/shisho). Upstream files
+# with Shisho itself (see "Authoring" in README.md). Upstream files
 # are cached in .downloads/ (gitignored) so a re-run only redoes conversions.
 # Shisho reorganizes library/ on the first scan, so the layout written here is
 # only the starting point: one directory per Book.
